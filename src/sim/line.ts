@@ -250,9 +250,12 @@ export class LineSimulation {
       this.lineDownMs += d;
       if (this.firstFinishAt !== null) this.downSinceFirstFinishMs += d;
     }
-    // A down station pauses the unit it is working on.
+    // A down station pauses the unit it is working on and can't start new ones, so its
+    // free time only begins when it runs again.
     for (const s of this.stations) {
-      if (s.down && s.current?.phase === 'processing') s.current.phaseStartedAt += d;
+      if (!s.down) continue;
+      if (s.current?.phase === 'processing') s.current.phaseStartedAt += d;
+      s.freeAt = this.now;
     }
 
     while (this.now >= this.nextArrivalAt) {

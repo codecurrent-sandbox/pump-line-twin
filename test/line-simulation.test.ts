@@ -88,6 +88,22 @@ describe('REQ-SIM-002 Switch line faults on and off for demonstrations', () => {
     expect(sim.snapshot().kpis.shipped).toBeGreaterThan(down.kpis.shipped + 5);
   });
 
+  it('starts no firmware work while the station is down, also when it was idle before', () => {
+    const sim = new LineSimulation({ seed: 5, startTime: START });
+    sim.setFault('firmware-station-down', true);
+    run(sim, 60_000);
+    const clearedAt = sim.time;
+    sim.setFault('firmware-station-down', false);
+    run(sim, 40_000);
+    // The first units queued in front of the station while it was down.
+    const firmwareStarts = Array.from({ length: 6 }, (_, i) => `PX200-2612-${String(i + 1).padStart(5, '0')}`)
+      .map((serial) => sim.getDeviceHistory(serial))
+      .flatMap((record) => record?.records.filter((rec) => rec.stationId === 'firmware') ?? [])
+      .map((rec) => rec.startedAt);
+    expect(firmwareStarts.length).toBeGreaterThan(0);
+    for (const startedAt of firmwareStarts) expect(startedAt).toBeGreaterThanOrEqual(clearedAt);
+  });
+
   it('shifts the measured flow deviation by about +5.5 % while calibration drift is on', () => {
     const sim = new LineSimulation({ seed: 6, startTime: START });
     sim.setFault('calibration-drift', true);
