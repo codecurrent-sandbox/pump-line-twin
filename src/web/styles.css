@@ -884,6 +884,7 @@ button {
   .arm--moving,
   .lamp--blink,
   .tag--new,
+  .gate-sign--new rect,
   .loading-dot {
     animation: none;
   }

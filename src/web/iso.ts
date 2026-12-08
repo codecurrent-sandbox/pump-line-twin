@@ -62,5 +62,5 @@ export function cageSpot(serial: string): [number, number] {
   let hash = 0;
   for (const ch of serial) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
   const { x0, x1, y0, y1 } = LAYOUT.cage;
-  return [x0 + 30 + (hash % 11) * ((x1 - x0 - 60) / 10), y0 + 24 + ((hash >> 4) % 3) * ((y1 - y0 - 48) / 2)];
+  return [x0 + 30 + (hash % 11) * ((x1 - x0 - 60) / 10), y0 + 24 + ((hash >>> 4) % 3) * ((y1 - y0 - 48) / 2)];
 }

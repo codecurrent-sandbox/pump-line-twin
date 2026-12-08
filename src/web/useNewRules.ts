@@ -7,6 +7,9 @@ interface Remembered {
   baseline: string[];
 }
 
+// Kept in memory per environment, so the highlight works even when localStorage doesn't.
+const memory = new Map<string, Remembered>();
+
 /**
  * Rules the running build added compared with the build before it. The rules of the
  * previous build are remembered per environment, so the highlight survives a reload.
@@ -21,17 +24,20 @@ export function useNewRules(build: BuildInfo | undefined, rules: string[] | unde
     if (!version || !environment || rulesKey === undefined) return;
     const key = `plt-rules-${environment}`;
     const current = rulesKey ? rulesKey.split(',') : [];
-    let remembered: Remembered | null = null;
-    try {
-      remembered = JSON.parse(localStorage.getItem(key) ?? 'null') as Remembered | null;
-    } catch {
-      remembered = null;
+    let remembered = memory.get(key) ?? null;
+    if (!remembered) {
+      try {
+        remembered = JSON.parse(localStorage.getItem(key) ?? 'null') as Remembered | null;
+      } catch {
+        remembered = null;
+      }
     }
     // A build's rules never change while it runs, so only a new version moves the baseline.
     const next: Remembered =
       remembered?.version === version
         ? remembered
         : { version, rules: current, baseline: remembered ? remembered.rules : current };
+    memory.set(key, next);
     if (next !== remembered) {
       try {
         localStorage.setItem(key, JSON.stringify(next));

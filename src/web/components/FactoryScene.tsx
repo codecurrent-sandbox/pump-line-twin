@@ -122,14 +122,17 @@ function UnitsLayer({ snapshot, simNow, selected, onSelect }: Props) {
   const shown = useRef(new Map<string, [number, number]>());
 
   useEffect(() => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
     let raf = 0;
     let last = performance.now();
     const frame = (t: number) => {
       const dt = Math.min(100, t - last);
       last = t;
       const snap = snapRef.current;
-      const now = simNow();
-      const k = 1 - Math.exp(-dt / 70);
+      // Under reduced motion, units step once a second instead of gliding.
+      const still = reduce.matches;
+      const now = still ? Math.floor(simNow() / 1_000) * 1_000 : simNow();
+      const k = still ? 1 : 1 - Math.exp(-dt / 70);
       for (const u of snap.units) {
         const el = nodes.current.get(u.serial);
         if (!el) continue;

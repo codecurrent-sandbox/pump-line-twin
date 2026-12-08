@@ -2,6 +2,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/server/app';
 import { LineSimulation } from '../src/sim/line';
+import { LAYOUT, cageSpot } from '../src/web/iso';
 
 function setup() {
   const sim = new LineSimulation({ seed: 21, startTime: Date.UTC(2026, 11, 10, 13, 0, 0) });
@@ -39,6 +40,15 @@ describe('REQ-UI-001 Animated line view with station status', () => {
     expect(res.body.rules.map((r: { id: string }) => r.id)).toEqual(
       expect.arrayContaining(['REQ-FW-005', 'REQ-EOL-011']),
     );
+  });
+
+  it('places every quarantined unit inside the cage', () => {
+    const { x0, x1, y0, y1 } = LAYOUT.cage;
+    // PX200-2702-00001 hashes above 2^31, which a signed shift turned into a spot outside the cage.
+    for (const serial of ['PX200-2702-00001', ...Array.from({ length: 2_000 }, (_, i) => `PX200-2612-${10_000 + i}`)]) {
+      const [x, y] = cageSpot(serial);
+      expect(x > x0 && x < x1 && y > y0 && y < y1, serial).toBe(true);
+    }
   });
 });
 
