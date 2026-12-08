@@ -31,6 +31,26 @@ const unit: Unit = {
 
 const eolPass = { occlusionAlarm: 'pass', airInLineDetection: 'pass', leakageCurrentUa: 38 };
 
+describe('REQ-EOL-014 Quarantine units outside ±5 % flow accuracy', () => {
+  it.each([-5, -4.99, 4.99, 5])('passes a deviation of %s %%', (deviation) => {
+    expect(evaluateRules(record('calibration', { flowDeviationPct: deviation }), unit)).toBeNull();
+  });
+
+  it.each([
+    [-5.01, 'Flow deviation -5.01 % outside ±5 %'],
+    [5.01, 'Flow deviation +5.01 % outside ±5 %'],
+  ])('quarantines a deviation of %s %%', (deviation, reason) => {
+    expect(evaluateRules(record('calibration', { flowDeviationPct: deviation }), unit)).toEqual({
+      ruleId: 'REQ-EOL-014',
+      reason,
+    });
+  });
+
+  it('only checks the calibration station', () => {
+    expect(evaluateRules(record('assembly', { flowDeviationPct: 5.01 }), unit)).toBeNull();
+  });
+});
+
 describe('REQ-EOL-011 Quarantine units that fail the end-of-line safety test', () => {
   it('lets a unit continue when all end-of-line checks pass', () => {
     expect(eolSafetyTestRule.check(record('eol-test', eolPass), unit)).toBeNull();

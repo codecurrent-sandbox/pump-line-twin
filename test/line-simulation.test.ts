@@ -17,6 +17,36 @@ function finishedSerials(sim: LineSimulation): string[] {
   return sim.snapshot().recent.map((r) => r.serial);
 }
 
+describe('REQ-EOL-014 Quarantine units outside ±5 % flow accuracy', () => {
+  it('quarantines out-of-spec units at calibration and ships none outside the limit during drift', () => {
+    const sim = new LineSimulation({ seed: 12, startTime: START });
+    sim.setFault('calibration-drift', true);
+    run(sim, 180_000, (snapshot) => expect(snapshot.kpis.outOfSpecShipped).toBe(0));
+
+    const snapshot = sim.snapshot();
+    expect(snapshot.kpis.shipped).toBeGreaterThan(0);
+    const quarantined = snapshot.recent.filter((unit) => unit.ruleId === 'REQ-EOL-014');
+    expect(quarantined.length).toBeGreaterThan(0);
+    for (const unit of quarantined) {
+      const history = sim.getDeviceHistory(unit.serial)!;
+      const calibration = history.records.at(-1)!;
+      const deviation = Number(calibration.measurements.flowDeviationPct);
+      expect(history.disposition).toBe('quarantined');
+      expect(calibration.stationId).toBe('calibration');
+      expect(calibration.result).toBe('fail');
+      expect(calibration.ruleId).toBe('REQ-EOL-014');
+      expect(Math.abs(deviation)).toBeGreaterThan(snapshot.product.flowAccuracyPct);
+      expect(history.quarantine).toEqual({
+        ruleId: 'REQ-EOL-014',
+        stationId: 'calibration',
+        reason: calibration.reason,
+      });
+      expect(calibration.reason).toContain(`${deviation > 0 ? '+' : ''}${deviation.toFixed(2)} %`);
+      expect(calibration.reason).toContain(`±${snapshot.product.flowAccuracyPct} %`);
+    }
+  });
+});
+
 describe('REQ-SIM-001 Simulate the six-station line in real time', () => {
   it('has the six stations in the specified order', () => {
     const sim = new LineSimulation({ seed: 1, startTime: START });
