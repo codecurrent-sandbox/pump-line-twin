@@ -1,0 +1,73 @@
+name: Deploy app (template)
+
+# Reusable deployment step: one image, one environment. The environment's
+# protection rules (for example a required reviewer on prod) apply before the job runs.
+on:
+  workflow_call:
+    inputs:
+      environment:
+        type: string
+        required: true
+      app-name:
+        type: string
+        required: true
+      image:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    name: Deploy to ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Sign in to Azure with OIDC (no secrets)
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy the container app (Bicep)
+        id: deploy
+        env:
+          RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          PULL_IDENTITY_ID: ${{ vars.AZURE_PULL_IDENTITY_ID }}
+          APP_NAME: ${{ inputs.app-name }}
+          APP_ENVIRONMENT: ${{ inputs.environment }}
+          IMAGE: ${{ inputs.image }}
+        run: |
+          url=$(az deployment group create \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "$APP_NAME-$GITHUB_RUN_NUMBER" \
+            --template-file infra/app.bicep \
+            --parameters appName="$APP_NAME" appEnvironment="$APP_ENVIRONMENT" image="$IMAGE" \
+              pullIdentityId="$PULL_IDENTITY_ID" appVersion="$GITHUB_SHA" \
+            --query properties.outputs.url.value -o tsv)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke test
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+          APP_ENVIRONMENT: ${{ inputs.environment }}
+        run: |
+          for attempt in $(seq 1 30); do
+            version=$(curl -fsS "$URL/api/health" | jq -r .version || true)
+            if [ "$version" = "$GITHUB_SHA" ]; then
+              echo "✓ $URL runs $GITHUB_SHA"
+              echo "### $APP_ENVIRONMENT runs \`${GITHUB_SHA:0:7}\`: $URL" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "Waiting for the new revision ($attempt): ${version:-no answer}"
+            sleep 10
+          done
+          echo "::error::$URL did not report $GITHUB_SHA"
+          exit 1

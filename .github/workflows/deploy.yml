@@ -1,0 +1,94 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**/*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and publish the image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    outputs:
+      image: ${{ steps.image.outputs.image }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Sign in to Azure with OIDC (no secrets)
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy the shared infrastructure (Bicep)
+        id: infra
+        env:
+          RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          LOCATION: ${{ vars.AZURE_LOCATION }}
+        run: |
+          out=$(az deployment group create \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "shared-$GITHUB_RUN_NUMBER" \
+            --template-file infra/main.bicep \
+            --parameters location="$LOCATION" \
+            --query properties.outputs -o json)
+          echo "registry=$(jq -r .registryLoginServer.value <<<"$out")" >> "$GITHUB_OUTPUT"
+          echo "registry-name=$(jq -r .registryName.value <<<"$out")" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push the image
+        id: image
+        env:
+          REGISTRY: ${{ steps.infra.outputs.registry }}
+          REGISTRY_NAME: ${{ steps.infra.outputs.registry-name }}
+        run: |
+          image="$REGISTRY/pump-line-twin:$GITHUB_SHA"
+          az acr login --name "$REGISTRY_NAME"
+          docker build --pull --tag "$image" .
+          docker push "$image"
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$image" | cut -d@ -f2)
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Attest the build provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ${{ steps.infra.outputs.registry }}/pump-line-twin
+          subject-digest: ${{ steps.image.outputs.digest }}
+
+  dev:
+    name: Dev
+    needs: build
+    uses: ./.github/workflows/deploy-app.yml
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      environment: dev
+      app-name: plt-dev
+      image: ${{ needs.build.outputs.image }}
+
+  prod:
+    name: Prod
+    needs: [build, dev]
+    uses: ./.github/workflows/deploy-app.yml
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      environment: prod
+      app-name: plt-prod
+      image: ${{ needs.build.outputs.image }}
