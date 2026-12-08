@@ -16,13 +16,13 @@
       "id": "REQ-OPS-001",
       "workItem": 1799,
       "title": "Build and test every change with requirement evidence",
-      "verification": "pipeline"
+      "verification": "ci"
     },
     {
       "id": "REQ-OPS-002",
       "workItem": 1800,
       "title": "Deploy to Azure through dev and an approved prod stage",
-      "verification": "pipeline"
+      "verification": "deploy"
     }
   ]
 }

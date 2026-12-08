@@ -39,10 +39,18 @@ const rows = requirements.map((r) => {
   const tests = byRequirement.get(r.id) ?? [];
   const failed = tests.filter((t) => t.status === 'failed').length;
   const passed = tests.filter((t) => t.status === 'passed').length;
+  const skipped = tests.length - failed - passed;
   let result;
-  if (tests.length === 0) result = r.verification === 'pipeline' ? '🔁 Verified by this pipeline' : '⚠️ No tests yet';
-  else if (failed > 0) result = `❌ ${failed} of ${tests.length} failed`;
-  else result = `✅ ${passed} passed`;
+  if (tests.length === 0) {
+    result =
+      r.verification === 'ci'
+        ? '🔁 This CI run'
+        : r.verification === 'deploy'
+          ? '🚀 Deploy workflow, not this run'
+          : '⚠️ No tests yet';
+  } else if (failed > 0) result = `❌ ${failed} of ${tests.length} failed`;
+  else if (passed === 0) result = `⏭️ ${skipped} skipped`;
+  else result = `✅ ${passed} passed${skipped > 0 ? `, ${skipped} skipped` : ''}`;
   const workItem = r.workItem ? `[AB#${r.workItem}](${workItemUrl}${r.workItem})` : '—';
   return `| \`${r.id}\` | ${r.title} | ${workItem} | ${tests.length} | ${result} |`;
 });
