@@ -185,8 +185,8 @@ function Station({ station, index }: { station: StationView; index: number }) {
       <rect x={lx - 5} y={ly - 44} width={10} height={44} rx={3} fill="#475569" />
       {['#dc2626', '#f59e0b', '#22c55e'].map((color, k) => (
         <g key={color} className={lit === k ? `lamp lamp--on${k === 0 ? ' lamp--blink' : ''}` : 'lamp'}>
-          {lit === k && <circle cx={lx} cy={ly - 53 - k * 16} r={13} fill={color} opacity={0.25} />}
-          <rect x={lx - 7} y={ly - 60 - k * 16} width={14} height={14} rx={3} fill={color} />
+          {lit === k && <circle cx={lx} cy={ly - 53 - (2 - k) * 16} r={13} fill={color} opacity={0.25} />}
+          <rect x={lx - 7} y={ly - 60 - (2 - k) * 16} width={14} height={14} rx={3} fill={color} />
         </g>
       ))}
     </g>
@@ -213,19 +213,23 @@ function Callout({ station, index, specPct, onSelect }: { station: StationView; 
       <title>{station.currentSerial ? `${station.name}: ${station.currentSerial}` : station.name}</title>
       <line x1={cx} y1={cy} x2={cx} y2={by + h} className="leader" />
       <rect x={bx} y={by} width={w} height={h} rx={10} className="callout-card" />
-      <text x={bx + 12} y={by + 24} className="callout-name">
+      <circle cx={bx + 17} cy={by + 19} r={5} className={`status-dot status-dot--${station.status}`}>
+        <title>{STATUS_LABEL[station.status]}</title>
+      </circle>
+      <text x={bx + 28} y={by + 24} className="callout-name">
         {station.shortName}
       </text>
-      <g className={`status status--${station.status}`}>
-        <rect x={bx + w - 74} y={by + 9} width={64} height={22} rx={11} />
-        <text x={bx + w - 42} y={by + 25} textAnchor="middle">
-          {STATUS_LABEL[station.status]}
+      {station.status === 'down' || station.status === 'blocked' ? (
+        <text x={bx + 12} y={by + 56} className={`callout-value callout-value--${station.status}`}>
+          {station.status === 'down' ? 'Station down' : 'Blocked: next full'}
+          {station.queueLength > 0 && <tspan className="callout-queue">{`  +${station.queueLength}`}</tspan>}
         </text>
-      </g>
-      <text x={bx + 12} y={by + 56} className={failed || outOfSpec ? 'callout-value is-fail' : 'callout-value'}>
-        {station.lastRecord ? station.lastRecord.summary : 'No unit yet'}
-        {station.queueLength > 0 && <tspan className="callout-queue">{`  +${station.queueLength}`}</tspan>}
-      </text>
+      ) : (
+        <text x={bx + 12} y={by + 56} className={failed || outOfSpec ? 'callout-value is-fail' : 'callout-value'}>
+          {station.lastRecord ? station.lastRecord.summary : 'No unit yet'}
+          {station.queueLength > 0 && <tspan className="callout-queue">{`  +${station.queueLength}`}</tspan>}
+        </text>
+      )}
       {gauge && (
         <g className="gauge">
           <rect x={bx + 12} y={by + 68} width={w - 24} height={9} rx={4.5} className="gauge-track" />
@@ -358,11 +362,13 @@ export function FactoryScene({ snapshot, simNow, selected, onSelect, newRules }:
           <g key={`gate${i}`} className="gate">
             <line x1={px} y1={py} x2={gx} y2={gy} />
             {ids.map((id, k) => (
-              <g key={id} className={newRules?.has(id) ? 'gate-sign gate-sign--new' : 'gate-sign'} transform={`translate(${gx - 8} ${gy - 30 - k * 38})`}>
-                <rect width={id.length * 10.4 + 22} height={32} rx={7} />
-                <text x={11} y={22}>
-                  {id}
-                </text>
+              <g key={id} transform={`translate(${gx - 8} ${gy - 30 - k * 38})`}>
+                <g className={newRules?.has(id) ? 'gate-sign gate-sign--new' : 'gate-sign'}>
+                  <rect width={id.length * 10.4 + 22} height={32} rx={7} />
+                  <text x={11} y={22}>
+                    {id}
+                  </text>
+                </g>
               </g>
             ))}
           </g>

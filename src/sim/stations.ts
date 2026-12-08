@@ -31,7 +31,7 @@ export const STATIONS: readonly StationDef[] = [
       supplyVoltageV: round(gaussian(rng, 5, 0.02), 3),
       selfTest: 'pass',
     }),
-    summarize: (m) => `${m.supplyVoltageV} V · self-test ${m.selfTest}`,
+    summarize: (m) => `${Number(m.supplyVoltageV).toFixed(2)} V · ${m.selfTest}`,
   },
   {
     id: 'firmware',
@@ -53,7 +53,7 @@ export const STATIONS: readonly StationDef[] = [
       screwTorqueNm: round(gaussian(rng, 0.6, 0.015), 3),
       housingSealed: true,
     }),
-    summarize: (m) => `${m.screwTorqueNm} N·m · sealed`,
+    summarize: (m) => `${Number(m.screwTorqueNm).toFixed(2)} N·m · sealed`,
   },
   {
     id: 'calibration',

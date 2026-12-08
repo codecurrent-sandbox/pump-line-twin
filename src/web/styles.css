@@ -526,38 +526,28 @@ button {
   fill: var(--red);
 }
 
-.status rect {
-  fill: var(--teal-soft);
+.status-dot {
+  fill: #c5ccd5;
 }
 
-.status text {
-  font-size: 12px;
-  font-weight: 700;
-  fill: var(--teal-ink);
+.status-dot--running {
+  fill: var(--teal);
 }
 
-.status--idle rect {
-  fill: #eef1f4;
+.status-dot--blocked {
+  fill: var(--amber);
 }
 
-.status--idle text {
-  fill: var(--ink-2);
+.status-dot--down {
+  fill: var(--red);
 }
 
-.status--blocked rect {
-  fill: var(--amber-soft);
+.callout-value--down {
+  fill: var(--red);
 }
 
-.status--blocked text {
-  fill: #92400e;
-}
-
-.status--down rect {
-  fill: var(--red-soft);
-}
-
-.status--down text {
-  fill: var(--red-ink);
+.callout-value--blocked {
+  fill: #b45309;
 }
 
 .gauge-track {
