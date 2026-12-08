@@ -19,6 +19,7 @@ This repository is a digital twin of the PX-200 infusion pump final assembly and
 - Name the `describe` block of every test after the requirement it verifies: `REQ-XXX-NNN <requirement title>`. Cover the limit itself and both sides of it.
 - Keep the simulation deterministic: use the injected `rng`, never `Math.random()`.
 - Keep tests independent of the set of rules: a test that needs units to pass a gate builds its own `LineSimulation` with explicit `rules`.
+- When a requirement describes line behavior, also add a `LineSimulation` test with the default rules that shows it, for example quarantined units with the rule ID in their device history record.
 - Don't add dependencies unless the requirement needs them.
 - Before you finish, run `npm run typecheck`, `npm test` and `npm run build`.
 
