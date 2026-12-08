@@ -23,6 +23,10 @@ jobs:
   deploy:
     name: Deploy to ${{ inputs.environment }}
     runs-on: ubuntu-latest
+    # One deployment per environment at a time; a waiting prod approval doesn't block dev.
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
     environment:
       name: ${{ inputs.environment }}
       url: ${{ steps.deploy.outputs.url }}

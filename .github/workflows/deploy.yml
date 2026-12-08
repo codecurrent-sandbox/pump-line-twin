@@ -10,14 +10,13 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: deploy
-  cancel-in-progress: false
-
 jobs:
   build:
     name: Build and publish the image
     runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-build
+      cancel-in-progress: false
     permissions:
       contents: read
       id-token: write
@@ -60,7 +59,8 @@ jobs:
           docker build --pull --tag "$image" .
           docker push "$image"
           digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$image" | cut -d@ -f2)
-          echo "image=$image" >> "$GITHUB_OUTPUT"
+          # Both environments deploy the attested digest, not the mutable tag.
+          echo "image=$REGISTRY/pump-line-twin@$digest" >> "$GITHUB_OUTPUT"
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
       - name: Attest the build provenance
