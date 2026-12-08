@@ -8,7 +8,13 @@ const FAULTS: { id: FaultId; label: string; hint: string }[] = [
   { id: 'wrong-firmware-image', label: 'Wrong firmware image', hint: 'Flashes an unreleased version on about a third of the units' },
 ];
 
-export function ControlPanel({ faults }: { faults: Record<FaultId, boolean> }) {
+interface Props {
+  faults: Record<FaultId, boolean>;
+  focus: boolean;
+  onToggleFocus: () => void;
+}
+
+export function ControlPanel({ faults, focus, onToggleFocus }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,6 +49,9 @@ export function ControlPanel({ faults }: { faults: Record<FaultId, boolean> }) {
       ))}
       <button type="button" className="btn" disabled={busy} onClick={() => run(resetLine)}>
         Reset line
+      </button>
+      <button type="button" className="btn btn--ghost" aria-pressed={focus} onClick={onToggleFocus} title="Shortcut: F">
+        {focus ? 'Show side panel' : 'Focus line'}
       </button>
       {error && (
         <span className="controls-error" role="alert">

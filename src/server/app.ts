@@ -2,7 +2,7 @@ import express, { type Express } from 'express';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isFaultId, type LineSimulation } from '../sim/line';
-import type { HealthInfo } from '../sim/types';
+import type { HealthInfo, LineState } from '../sim/types';
 
 export interface AppOptions {
   sim: LineSimulation;
@@ -29,8 +29,9 @@ export function createApp({ sim, version, environment, startedAt, webRoot }: App
   });
 
   app.get('/api/state', (_req, res) => {
+    const state: LineState = { ...sim.snapshot(), build: { version, environment } };
     res.setHeader('Cache-Control', 'no-store');
-    res.json(sim.snapshot());
+    res.json(state);
   });
 
   app.get('/api/units/:serial', (req, res) => {

@@ -1,6 +1,8 @@
 import type { Kpis } from '../../sim/types';
 import { pct } from '../format';
 
+const percent = (v: number | null) => (v === null ? '—' : (v * 100).toFixed(1));
+
 interface Props {
   kpis: Kpis;
   specPct: number;
@@ -9,10 +11,11 @@ interface Props {
 export function KpiBar({ kpis, specPct }: Props) {
   const items = [
     { label: 'Throughput', value: kpis.throughputPerHour.toLocaleString('en-US'), unit: 'units / h' },
-    { label: 'First-pass yield', value: pct(kpis.firstPassYield) },
+    { label: 'First-pass yield', value: percent(kpis.firstPassYield), unit: kpis.firstPassYield === null ? undefined : '%' },
     {
       label: 'OEE',
-      value: pct(kpis.oee),
+      value: percent(kpis.oee),
+      unit: kpis.oee === null ? undefined : '%',
       title: `Availability ${pct(kpis.availability, 0)} · performance ${pct(kpis.performance, 0)} · quality ${pct(kpis.quality, 0)}`,
     },
     { label: 'Shipped', value: String(kpis.shipped), unit: 'units' },

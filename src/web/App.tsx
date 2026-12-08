@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import type { HealthInfo } from '../sim/types';
-import { fetchHealth } from './api';
+import type { FaultId } from '../sim/types';
+import { setFault } from './api';
 import { ControlPanel } from './components/ControlPanel';
 import { DhrPanel } from './components/DhrPanel';
 import { FactoryScene } from './components/FactoryScene';
@@ -8,42 +8,41 @@ import { Header } from './components/Header';
 import { KpiBar } from './components/KpiBar';
 import { SidePanel } from './components/SidePanel';
 import { useLineState } from './useLineState';
+import { useNewRules } from './useNewRules';
 
 export function App() {
   const { snapshot, connected, simNow } = useLineState();
-  const [health, setHealth] = useState<HealthInfo | null>(null);
-  const [loadedVersion, setLoadedVersion] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [focus, setFocus] = useState(false);
 
-  // Poll the build info: a deployment swaps the running revision while the page stays open.
+  // F toggles a full-width line for screen sharing.
   useEffect(() => {
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const load = async () => {
-      try {
-        const next = await fetchHealth();
-        if (cancelled) return;
-        setHealth(next);
-        setLoadedVersion((v) => v ?? next.version);
-      } catch {
-        // Keep the last known build; the Live tag shows the connection state.
-      } finally {
-        if (!cancelled) timer = setTimeout(load, 5_000);
-      }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'f' || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target instanceof HTMLElement && e.target.closest('input, textarea, [contenteditable]')) return;
+      setFocus((f) => !f);
     };
-    void load();
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
+  const loadedVersion = useRef<string | null>(null);
+  const previous = useRef<{ version: string; faults: Record<FaultId, boolean> } | null>(null);
 
-  const updated = health !== null && loadedVersion !== null && health.version !== loadedVersion;
+  const newRules = useNewRules(snapshot?.build, snapshot?.rules.map((r) => r.id));
 
-  // Rules that show up while the page is open, for example after a deployment, get highlighted.
-  const initialRules = useRef<Set<string> | null>(null);
-  if (snapshot && initialRules.current === null) initialRules.current = new Set(snapshot.rules.map((r) => r.id));
-  const newRules = new Set((snapshot?.rules ?? []).map((r) => r.id).filter((id) => !initialRules.current?.has(id)));
+  useEffect(() => {
+    if (!snapshot) return;
+    loadedVersion.current ??= snapshot.build.version;
+    const before = previous.current;
+    // A deployment restarts the twin with all faults off; keep the presenter's faults on.
+    if (before && before.version !== snapshot.build.version) {
+      setSelected(null);
+      for (const [fault, on] of Object.entries(before.faults) as [FaultId, boolean][]) {
+        if (on && !snapshot.faults[fault]) void setFault(fault, true).catch(() => undefined);
+      }
+    }
+    previous.current = { version: snapshot.build.version, faults: snapshot.faults };
+  }, [snapshot]);
 
   if (!snapshot) {
     return (
@@ -54,9 +53,11 @@ export function App() {
     );
   }
 
+  const updated = loadedVersion.current !== null && loadedVersion.current !== snapshot.build.version;
+
   return (
-    <div className="app">
-      <Header product={snapshot.product} health={health} connected={connected} updated={updated} />
+    <div className={focus ? 'app app--focus' : 'app'}>
+      <Header product={snapshot.product} build={snapshot.build} connected={connected} updated={updated} />
       <KpiBar kpis={snapshot.kpis} specPct={snapshot.product.flowAccuracyPct} />
       <main className="main">
         <div className="scene-wrap">
@@ -70,7 +71,7 @@ export function App() {
           )}
         </aside>
       </main>
-      <ControlPanel faults={snapshot.faults} />
+      <ControlPanel faults={snapshot.faults} focus={focus} onToggleFocus={() => setFocus((f) => !f)} />
     </div>
   );
 }

@@ -126,6 +126,16 @@ export interface DeviceHistoryRecord {
   records: StationRecord[];
 }
 
+export interface BuildInfo {
+  version: string;
+  environment: string;
+}
+
+/** The /api/state response: the line snapshot plus the build that produced it. */
+export interface LineState extends LineSnapshot {
+  build: BuildInfo;
+}
+
 export interface HealthInfo {
   status: 'ok';
   version: string;

@@ -1,4 +1,4 @@
-import type { DeviceHistoryRecord, FaultId, HealthInfo, LineSnapshot } from '../sim/types';
+import type { DeviceHistoryRecord, FaultId, LineState } from '../sim/types';
 
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url, { cache: 'no-store' });
@@ -6,9 +6,7 @@ async function getJson<T>(url: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-export const fetchState = () => getJson<LineSnapshot>('/api/state');
-
-export const fetchHealth = () => getJson<HealthInfo>('/api/health');
+export const fetchState = () => getJson<LineState>('/api/state');
 
 export async function fetchDeviceHistory(serial: string): Promise<DeviceHistoryRecord | null> {
   const res = await fetch(`/api/units/${encodeURIComponent(serial)}`, { cache: 'no-store' });

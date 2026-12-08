@@ -1,16 +1,17 @@
-import type { HealthInfo, ProductInfo } from '../../sim/types';
+import type { BuildInfo, ProductInfo } from '../../sim/types';
 
 interface Props {
   product: ProductInfo;
-  health: HealthInfo | null;
+  build: BuildInfo;
   connected: boolean;
   /** The server now runs another build than the one this page loaded with. */
   updated: boolean;
 }
 
-export function Header({ product, health, connected, updated }: Props) {
-  const environment = health?.environment ?? '…';
-  const version = health ? health.version.slice(0, 7) : '…';
+export function Header({ product, build, connected, updated }: Props) {
+  const environment = build.environment;
+  // Show commit SHAs short, any other version label in full.
+  const version = /^[0-9a-f]{40}$/.test(build.version) ? build.version.slice(0, 7) : build.version;
   return (
     <header className="topbar">
       <div className="brand">
@@ -30,7 +31,7 @@ export function Header({ product, health, connected, updated }: Props) {
           {connected ? 'Live' : 'Reconnecting'}
         </span>
         <span className={`tag tag--env tag--${environment}`}>{environment.toUpperCase()}</span>
-        <span className="tag" title={health?.version}>
+        <span className="tag" title={build.version}>
           <span className="tag-key">Build</span>
           <span className="mono">{version}</span>
         </span>

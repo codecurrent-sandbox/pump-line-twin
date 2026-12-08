@@ -40,14 +40,14 @@ export function SidePanel({ snapshot, selected, onSelect, newRules }: Props) {
                   className={`recent-row${selected === r.serial ? ' is-selected' : ''}`}
                   onClick={() => onSelect(r.serial)}
                 >
-                  <span className="mono">{r.serial}</span>
+                  <span className="mono" title={`Finished ${time(r.finishedAt)}`}>
+                    {r.serial}
+                  </span>
                   <span className={`chip chip--${r.disposition}`}>{r.disposition === 'shipped' ? 'Shipped' : 'Quarantined'}</span>
-                  {r.ruleId ? (
+                  {r.ruleId && (
                     <span className="recent-why">
                       <span className="req req--small">{r.ruleId}</span> {r.reason}
                     </span>
-                  ) : (
-                    <span className="recent-why muted">All quality gates passed · {time(r.finishedAt)}</span>
                   )}
                 </button>
               </li>

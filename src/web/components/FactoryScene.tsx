@@ -21,7 +21,7 @@ const TONES = {
   arm: ['#f59e0b', '#d97706', '#b45309'],
   chute: ['#9ca3af', '#6b7280', '#4b5563'],
   chuteBed: ['#374151', '#1f2937', '#111827'],
-  lane: ['#fecaca', '#ef4444', '#dc2626'],
+  lane: ['#a3aab4', '#7b8594', '#5f6977'],
   cageBase: ['#fca5a5', '#ef4444', '#dc2626'],
   wood: ['#d9a066', '#c08a4f', '#a8743d'],
   carton: ['#e7cfa5', '#d9b98a', '#c9a473'],
@@ -197,9 +197,9 @@ function Callout({ station, index, specPct, onSelect }: { station: StationView; 
   const [cx, cy] = project(LAYOUT.stationX[index] - 20, -80, LAYOUT.station.height + 6);
   const gauge = station.id === 'calibration';
   const w = 156;
-  const h = gauge ? 110 : 86;
+  const h = gauge ? 104 : 72;
   const bx = cx - w / 2 + 10;
-  const by = 6 + (index % 2) * 12;
+  const by = 4 + (index % 2) * 12;
   const failed = station.lastRecord?.result === 'fail';
   const deviation = station.lastFlowDeviationPct;
   const outOfSpec = deviation !== null && Math.abs(deviation) > specPct;
@@ -207,42 +207,33 @@ function Callout({ station, index, specPct, onSelect }: { station: StationView; 
   const needle = deviation === null ? null : bx + 12 + (Math.max(-10, Math.min(10, deviation)) + 10) * scale;
   return (
     <g
-      className={`callout${failed ? ' callout--fail' : ''}${station.currentSerial ? ' callout--link' : ''}`}
+      className={`callout${failed || outOfSpec ? ' callout--fail' : ''}${station.currentSerial ? ' callout--link' : ''}`}
       onClick={() => station.currentSerial && onSelect(station.currentSerial)}
     >
+      <title>{station.currentSerial ? `${station.name}: ${station.currentSerial}` : station.name}</title>
       <line x1={cx} y1={cy} x2={cx} y2={by + h} className="leader" />
       <rect x={bx} y={by} width={w} height={h} rx={10} className="callout-card" />
-      <text x={bx + 12} y={by + 21} className="callout-name">
+      <text x={bx + 12} y={by + 24} className="callout-name">
         {station.shortName}
       </text>
       <g className={`status status--${station.status}`}>
-        <rect x={bx + w - 68} y={by + 8} width={58} height={18} rx={9} />
-        <text x={bx + w - 39} y={by + 21} textAnchor="middle">
+        <rect x={bx + w - 74} y={by + 9} width={64} height={22} rx={11} />
+        <text x={bx + w - 42} y={by + 25} textAnchor="middle">
           {STATUS_LABEL[station.status]}
         </text>
       </g>
-      <text x={bx + 12} y={by + 42} className="callout-serial">
-        {station.currentSerial ?? '—'}
-        {station.queueLength > 0 ? `  +${station.queueLength} waiting` : ''}
-      </text>
-      <text x={bx + 12} y={by + 66} className={failed || outOfSpec ? 'callout-value is-fail' : 'callout-value'}>
+      <text x={bx + 12} y={by + 56} className={failed || outOfSpec ? 'callout-value is-fail' : 'callout-value'}>
         {station.lastRecord ? station.lastRecord.summary : 'No unit yet'}
+        {station.queueLength > 0 && <tspan className="callout-queue">{`  +${station.queueLength}`}</tspan>}
       </text>
       {gauge && (
         <g className="gauge">
-          <rect x={bx + 12} y={by + 78} width={w - 24} height={8} rx={4} className="gauge-track" />
-          <rect x={bx + 12 + (10 - specPct) * scale} y={by + 78} width={specPct * 2 * scale} height={8} className="gauge-band" />
+          <rect x={bx + 12} y={by + 68} width={w - 24} height={9} rx={4.5} className="gauge-track" />
+          <rect x={bx + 12 + (10 - specPct) * scale} y={by + 68} width={specPct * 2 * scale} height={9} className="gauge-band" />
           {needle !== null && (
-            <rect
-              x={needle - 2}
-              y={by + 74}
-              width={4}
-              height={16}
-              rx={2}
-              className={outOfSpec ? 'gauge-needle is-fail' : 'gauge-needle'}
-            />
+            <rect x={needle - 2.5} y={by + 63} width={5} height={19} rx={2.5} className={outOfSpec ? 'gauge-needle is-fail' : 'gauge-needle'} />
           )}
-          <text x={bx + w / 2} y={by + 102} textAnchor="middle" className="gauge-label">
+          <text x={bx + w / 2} y={by + 97} textAnchor="middle" className="gauge-label">
             spec ±{specPct} %
           </text>
         </g>
@@ -315,10 +306,11 @@ export function FactoryScene({ snapshot, simNow, selected, onSelect, newRules }:
       </g>
 
       {laneStart < cage.x0 && <Box at={[laneStart, laneY - 10, 0]} size={[cage.x0 - laneStart, 20, 12]} tone={TONES.lane} />}
-      {[...gated.keys()].map((i) => {
+      {[...gated.entries()].map(([i, ids]) => {
         const depth = insideCage(i) ? cage.y0 - 48 : laneY - 10 - 48;
+        const fresh = ids.some((id) => newRules?.has(id));
         return (
-          <g key={`chute${i}`} className="chute">
+          <g key={`chute${i}`} className={fresh ? 'chute chute--new' : 'chute'}>
             <Box at={[stationX[i] - 18, 48, 0]} size={[36, depth, 22]} tone={TONES.chute} />
             <Box at={[stationX[i] - 14, 48, 22]} size={[28, depth, 3]} tone={TONES.chuteBed} />
           </g>
@@ -366,9 +358,9 @@ export function FactoryScene({ snapshot, simNow, selected, onSelect, newRules }:
           <g key={`gate${i}`} className="gate">
             <line x1={px} y1={py} x2={gx} y2={gy} />
             {ids.map((id, k) => (
-              <g key={id} className={newRules?.has(id) ? 'gate-sign gate-sign--new' : 'gate-sign'} transform={`translate(${gx - 6} ${gy - 22 - k * 30})`}>
-                <rect width={id.length * 8.4 + 18} height={26} rx={6} />
-                <text x={9} y={18}>
+              <g key={id} className={newRules?.has(id) ? 'gate-sign gate-sign--new' : 'gate-sign'} transform={`translate(${gx - 8} ${gy - 30 - k * 38})`}>
+                <rect width={id.length * 10.4 + 22} height={32} rx={7} />
+                <text x={11} y={22}>
                   {id}
                 </text>
               </g>

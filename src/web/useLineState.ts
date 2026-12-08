@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { LineSnapshot } from '../sim/types';
+import type { LineState } from '../sim/types';
 import { fetchState } from './api';
 
 /**
@@ -7,7 +7,7 @@ import { fetchState } from './api';
  * interpolate unit movement smoothly between snapshots.
  */
 export function useLineState(intervalMs = 250) {
-  const [snapshot, setSnapshot] = useState<LineSnapshot | null>(null);
+  const [snapshot, setSnapshot] = useState<LineState | null>(null);
   const [connected, setConnected] = useState(true);
   const offset = useRef<number | null>(null);
 
