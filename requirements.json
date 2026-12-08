@@ -1,0 +1,28 @@
+{
+  "workItemUrl": "https://dev.azure.com/edcenano/Pump%20Line%20Twin/_workitems/edit/",
+  "requirements": [
+    { "id": "REQ-SIM-001", "workItem": 1794, "title": "Simulate the six-station line in real time" },
+    { "id": "REQ-SIM-002", "workItem": 1795, "title": "Switch line faults on and off for demonstrations" },
+    { "id": "REQ-UI-001", "workItem": 1796, "title": "Animated line view with station status" },
+    { "id": "REQ-UI-002", "workItem": 1797, "title": "Line KPIs: throughput, first-pass yield, OEE" },
+    { "id": "REQ-UI-003", "workItem": 1798, "title": "Show the running version and environment" },
+    { "id": "REQ-DHR-001", "workItem": 1805, "title": "Device history record per serial number" },
+    { "id": "REQ-DHR-002", "workItem": 1806, "title": "Export a unit's device history record as JSON" },
+    { "id": "REQ-FW-005", "workItem": 1802, "title": "Quarantine units that run an unreleased firmware version" },
+    { "id": "REQ-EOL-011", "workItem": 1801, "title": "Quarantine units that fail the end-of-line safety test" },
+    { "id": "REQ-EOL-014", "workItem": 1803, "title": "Quarantine units outside ±5 % flow accuracy" },
+    { "id": "REQ-ALM-020", "workItem": 1804, "title": "Alert when a station is down for more than 30 seconds" },
+    {
+      "id": "REQ-OPS-001",
+      "workItem": 1799,
+      "title": "Build and test every change with requirement evidence",
+      "verification": "ci"
+    },
+    {
+      "id": "REQ-OPS-002",
+      "workItem": 1800,
+      "title": "Deploy to Azure through dev and an approved prod stage",
+      "verification": "deploy"
+    }
+  ]
+}
