@@ -80,12 +80,18 @@ assign_role "$OIDC_PRINCIPAL_ID" "Contributor"
 assign_role "$PULL_PRINCIPAL_ID" "AcrPull"
 echo "✓ role assignments (scoped to $RESOURCE_GROUP)"
 
-add_federated_credential() {
+# Newer repositories sign their OIDC tokens with an immutable subject that includes the
+# owner and repository IDs, so ask GitHub for the prefix instead of assuming repo:<owner>/<name>.
+SUBJECT_PREFIX=$(gh api "repos/$REPO/actions/oidc/customization/sub" --jq '.sub_claim_prefix // empty' 2>/dev/null || true)
+[[ -n "$SUBJECT_PREFIX" ]] || SUBJECT_PREFIX="repo:$REPO"
+
+set_federated_credential() {
   local name="$1" subject="$2"
-  local count
-  count=$(az identity federated-credential list "${AZ[@]}" --identity-name "$OIDC_IDENTITY" -g "$RESOURCE_GROUP" \
-    --query "[?subject=='$subject'] | length(@)" -o tsv)
-  if [[ "$count" == "0" ]]; then
+  if az identity federated-credential show "${AZ[@]}" --name "$name" --identity-name "$OIDC_IDENTITY" -g "$RESOURCE_GROUP" >/dev/null 2>&1; then
+    az identity federated-credential update "${AZ[@]}" --name "$name" --identity-name "$OIDC_IDENTITY" \
+      -g "$RESOURCE_GROUP" --issuer "https://token.actions.githubusercontent.com" \
+      --subject "$subject" --audiences "api://AzureADTokenExchange" -o none
+  else
     az identity federated-credential create "${AZ[@]}" --name "$name" --identity-name "$OIDC_IDENTITY" \
       -g "$RESOURCE_GROUP" --issuer "https://token.actions.githubusercontent.com" \
       --subject "$subject" --audiences "api://AzureADTokenExchange" -o none
@@ -93,9 +99,9 @@ add_federated_credential() {
   echo "  · $subject"
 }
 
-add_federated_credential "gh-main" "repo:$REPO:ref:refs/heads/main"
-add_federated_credential "gh-env-dev" "repo:$REPO:environment:dev"
-add_federated_credential "gh-env-prod" "repo:$REPO:environment:prod"
+set_federated_credential "gh-main" "$SUBJECT_PREFIX:ref:refs/heads/main"
+set_federated_credential "gh-env-dev" "$SUBJECT_PREFIX:environment:dev"
+set_federated_credential "gh-env-prod" "$SUBJECT_PREFIX:environment:prod"
 echo "✓ federated credentials"
 
 # IDs only, no secrets: the repository holds no Azure credentials at all.
