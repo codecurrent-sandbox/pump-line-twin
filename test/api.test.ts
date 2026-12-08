@@ -10,6 +10,18 @@ function setup() {
   return { sim, app };
 }
 
+describe('REQ-EOL-014 Quarantine units outside ±5 % flow accuracy', () => {
+  it('exposes the calibration quality gate to the dashboard', async () => {
+    const { app } = setup();
+    const res = await request(app).get('/api/state').expect(200);
+    expect(res.body.rules).toContainEqual({
+      id: 'REQ-EOL-014',
+      title: 'Quarantine units outside ±5 % flow accuracy',
+      stationId: 'calibration',
+    });
+  });
+});
+
 describe('REQ-UI-003 Show the running version and environment', () => {
   it('returns the build with every line state, so the dashboard never mixes builds', async () => {
     const { app } = setup();
