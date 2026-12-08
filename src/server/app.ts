@@ -29,7 +29,7 @@ export function createApp({ sim, version, environment, startedAt, webRoot }: App
   });
 
   app.get('/api/state', (_req, res) => {
-    const state: LineState = { ...sim.snapshot(), build: { version, environment } };
+    const state: LineState = { ...sim.snapshot(), build: { version, environment, instance: startedAt.toISOString() } };
     res.setHeader('Cache-Control', 'no-store');
     res.json(state);
   });

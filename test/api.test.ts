@@ -13,7 +13,7 @@ describe('REQ-UI-003 Show the running version and environment', () => {
   it('returns the build with every line state, so the dashboard never mixes builds', async () => {
     const { app } = setup();
     const res = await request(app).get('/api/state').expect(200);
-    expect(res.body.build).toEqual({ version: 'abc1234', environment: 'dev' });
+    expect(res.body.build).toEqual({ version: 'abc1234', environment: 'dev', instance: '2026-12-10T13:00:00.000Z' });
   });
 
   it('returns status, version and environment from /api/health', async () => {

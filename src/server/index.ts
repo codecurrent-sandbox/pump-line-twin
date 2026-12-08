@@ -10,7 +10,7 @@ const environment = process.env.APP_ENVIRONMENT ?? 'local';
 
 // Start with a full line: simulate the last 45 seconds before going live.
 const warmUpMs = 45_000;
-// Serial numbers follow wall-clock time at the line rate, so a restarted twin never reuses one.
+// Serial numbers follow wall-clock time at the line rate, so a restarted twin continues the series instead of starting over.
 const serialStart = 10_000 + (Math.floor(Date.now() / 3_400) % 80_000);
 const sim = new LineSimulation({ seed: Date.now() % 2_147_483_647, serialStart, startTime: Date.now() - warmUpMs });
 sim.step(warmUpMs);

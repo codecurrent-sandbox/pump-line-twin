@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 import type { LineSnapshot, StationView, UnitView } from '../../sim/types';
 import { LAYOUT, SCENE, boxFaces, cageSpot, floorRect, points, project, queueX, type Vec3 } from '../iso';
 
@@ -55,6 +55,21 @@ function PumpShape() {
       <polygon className="u-screen" points={PUMP_SCREEN} />
     </>
   );
+}
+
+/** Makes a scene group a button that opens a unit's device history record, by mouse or keyboard. */
+function opensRecord(serial: string, label: string, onSelect: (serial: string) => void) {
+  return {
+    role: 'button',
+    tabIndex: 0,
+    'aria-label': label,
+    onClick: () => onSelect(serial),
+    onKeyDown: (e: KeyboardEvent<SVGGElement>) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      onSelect(serial);
+    },
+  };
 }
 
 function divertPath(stationX: number, p: number, serial: string): Vec3 {
@@ -155,7 +170,7 @@ function UnitsLayer({ snapshot, simNow, selected, onSelect }: Props) {
           className={`unit${u.phase === 'diverting' ? ' unit--quarantine' : ''}${u.phase === 'blocked' ? ' unit--blocked' : ''}${
             selected === u.serial ? ' unit--selected' : ''
           }`}
-          onClick={() => onSelect(u.serial)}
+          {...opensRecord(u.serial, `Unit ${u.serial}: open device history record`, onSelect)}
         >
           <title>{u.serial}</title>
           <PumpShape />
@@ -205,12 +220,16 @@ function Callout({ station, index, specPct, onSelect }: { station: StationView; 
   const outOfSpec = deviation !== null && Math.abs(deviation) > specPct;
   const scale = (w - 24) / 20;
   const needle = deviation === null ? null : bx + 12 + (Math.max(-10, Math.min(10, deviation)) + 10) * scale;
+  // The card shows the last finished unit, so it opens that unit's record.
+  const last = station.lastRecord;
   return (
     <g
-      className={`callout${failed || outOfSpec ? ' callout--fail' : ''}${station.currentSerial ? ' callout--link' : ''}`}
-      onClick={() => station.currentSerial && onSelect(station.currentSerial)}
+      className={`callout${failed || outOfSpec ? ' callout--fail' : ''}${last ? ' callout--link' : ''}`}
+      {...(last
+        ? opensRecord(last.serial, `${station.name}, ${STATUS_LABEL[station.status]}. Last unit ${last.serial}: ${last.summary}. Open device history record`, onSelect)
+        : {})}
     >
-      <title>{station.currentSerial ? `${station.name}: ${station.currentSerial}` : station.name}</title>
+      <title>{last ? `${station.name}: ${last.serial}` : station.name}</title>
       <line x1={cx} y1={cy} x2={cx} y2={by + h} className="leader" />
       <rect x={bx} y={by} width={w} height={h} rx={10} className="callout-card" />
       <circle cx={bx + 17} cy={by + 19} r={5} className={`status-dot status-dot--${station.status}`}>
@@ -261,7 +280,7 @@ export function FactoryScene({ snapshot, simNow, selected, onSelect, newRules }:
   const cartons = Math.min(6, snapshot.kpis.shipped);
 
   return (
-    <svg className="scene" viewBox={`0 0 ${SCENE.width} ${SCENE.height}`} role="img" aria-label="Animated view of the PX-200 assembly and test line">
+    <svg className="scene" viewBox={`0 0 ${SCENE.width} ${SCENE.height}`} role="group" aria-label="Animated view of the PX-200 assembly and test line">
       <defs>
         <pattern id="mesh" width="8" height="8" patternUnits="userSpaceOnUse">
           <path d="M0 0 L8 8 M8 0 L0 8" stroke="#dc2626" strokeWidth="1.2" opacity="0.7" />
@@ -337,7 +356,7 @@ export function FactoryScene({ snapshot, simNow, selected, onSelect, newRules }:
             key={`q${r.serial}`}
             className={`unit unit--quarantine${selected === r.serial ? ' unit--selected' : ''}`}
             transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}
-            onClick={() => onSelect(r.serial)}
+            {...opensRecord(r.serial, `Quarantined unit ${r.serial}${r.ruleId ? `, held by ${r.ruleId}` : ''}: open device history record`, onSelect)}
           >
             <title>{`${r.serial} · ${r.ruleId ?? ''}`}</title>
             <PumpShape />

@@ -50,7 +50,9 @@ const rows = requirements.map((r) => {
           : '⚠️ No tests yet';
   } else if (failed > 0) result = `❌ ${failed} of ${tests.length} failed`;
   else if (passed === 0) result = `⏭️ ${skipped} skipped`;
-  else result = `✅ ${passed} passed${skipped > 0 ? `, ${skipped} skipped` : ''}`;
+  // A skipped test is missing evidence, so it never counts as verified.
+  else if (skipped > 0) result = `⚠️ ${passed} passed, ${skipped} skipped`;
+  else result = `✅ ${passed} passed`;
   const workItem = r.workItem ? `[AB#${r.workItem}](${workItemUrl}${r.workItem})` : '—';
   return `| \`${r.id}\` | ${r.title} | ${workItem} | ${tests.length} | ${result} |`;
 });

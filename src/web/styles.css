@@ -403,6 +403,21 @@ button {
   filter: drop-shadow(0 0 3px rgba(15, 159, 143, 0.95)) drop-shadow(0 0 8px rgba(15, 159, 143, 0.6));
 }
 
+.unit:focus-visible,
+.callout:focus-visible {
+  outline: none;
+}
+
+.unit:focus-visible :is(.u-top, .u-front, .u-side) {
+  stroke: var(--teal);
+  stroke-width: 2.5;
+}
+
+.callout:focus-visible .callout-card {
+  stroke: var(--teal);
+  stroke-width: 3;
+}
+
 .gate line {
   stroke: #475569;
   stroke-width: 3;

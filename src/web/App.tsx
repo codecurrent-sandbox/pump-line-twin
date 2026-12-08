@@ -26,7 +26,7 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   const loadedVersion = useRef<string | null>(null);
-  const previous = useRef<{ version: string; faults: Record<FaultId, boolean> } | null>(null);
+  const previous = useRef<{ instance: string; resetAt: number; faults: Record<FaultId, boolean> } | null>(null);
 
   const newRules = useNewRules(snapshot?.build, snapshot?.rules.map((r) => r.id));
 
@@ -34,14 +34,16 @@ export function App() {
     if (!snapshot) return;
     loadedVersion.current ??= snapshot.build.version;
     const before = previous.current;
-    // A deployment restarts the twin with all faults off; keep the presenter's faults on.
-    if (before && before.version !== snapshot.build.version) {
-      setSelected(null);
+    const restarted = before !== null && before.instance !== snapshot.build.instance;
+    // A new twin or a reset line no longer has the open unit.
+    if (restarted || (before && before.resetAt !== snapshot.resetAt)) setSelected(null);
+    // A deployment or restart starts the twin with all faults off; keep the presenter's faults on.
+    if (restarted) {
       for (const [fault, on] of Object.entries(before.faults) as [FaultId, boolean][]) {
         if (on && !snapshot.faults[fault]) void setFault(fault, true).catch(() => undefined);
       }
     }
-    previous.current = { version: snapshot.build.version, faults: snapshot.faults };
+    previous.current = { instance: snapshot.build.instance, resetAt: snapshot.resetAt, faults: snapshot.faults };
   }, [snapshot]);
 
   if (!snapshot) {

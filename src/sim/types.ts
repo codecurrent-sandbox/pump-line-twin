@@ -129,6 +129,8 @@ export interface DeviceHistoryRecord {
 export interface BuildInfo {
   version: string;
   environment: string;
+  /** Identifies the running twin process: changes with every deployment and restart. */
+  instance: string;
 }
 
 /** The /api/state response: the line snapshot plus the build that produced it. */
