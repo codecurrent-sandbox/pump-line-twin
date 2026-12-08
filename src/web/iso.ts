@@ -3,7 +3,7 @@
 export const SCENE = { width: 1250, height: 680 } as const;
 
 const OX = 130;
-const OY = 262;
+const OY = 292;
 
 export type Vec3 = readonly [number, number, number];
 
