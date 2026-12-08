@@ -32,7 +32,7 @@ npm run build && npm start
 ## Delivery
 
 - `.github/workflows/ci.yml` runs on every pull request: type check, tests, traceability summary, build, container build.
-- `.github/workflows/deploy.yml` runs on every merge to `main`: shared infrastructure from `infra/main.bicep`, one image, build provenance attestation, then `dev` and `prod` through the reusable `deploy-app.yml`. `prod` waits for an approval.
+- `.github/workflows/deploy.yml` runs on every merge to `main`: first the same CI on the merged commit, then shared infrastructure from `infra/main.bicep`, one image, build provenance attestation, then `dev` and `prod` through the reusable `deploy-app.yml`. `prod` waits for an approval.
 - GitHub Actions signs in to Azure with OIDC and a user-assigned managed identity; the repository has no Azure secrets. `infra/bootstrap.sh` creates the identities once.
 
 ## Presenter controls
