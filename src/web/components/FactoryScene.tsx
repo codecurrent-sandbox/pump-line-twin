@@ -217,7 +217,7 @@ function Callout({ station, index, specPct, onSelect }: { station: StationView; 
   const w = 156;
   const h = gauge ? 104 : 72;
   const bx = cx - w / 2 + 10;
-  const by = 4 + (index % 2) * 12;
+  const by = 4;
   const failed = station.lastRecord?.result === 'fail';
   const deviation = station.lastFlowDeviationPct;
   const outOfSpec = deviation !== null && Math.abs(deviation) > specPct;
