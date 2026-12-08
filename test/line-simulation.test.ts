@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { LineSimulation } from '../src/sim/line';
 import { STATIONS } from '../src/sim/stations';
-import type { LineSnapshot } from '../src/sim/types';
+import type { FaultId, LineSnapshot } from '../src/sim/types';
+import { dropFault, planFaultRestore } from '../src/web/faultRestore';
 
 const START = Date.UTC(2026, 11, 10, 13, 0, 0);
 
@@ -138,6 +139,27 @@ describe('REQ-SIM-002 Switch line faults on and off for demonstrations', () => {
     expect(s.units).toHaveLength(0);
     expect(s.kpis.shipped + s.kpis.quarantined).toBe(0);
     expect(s.faults['calibration-drift']).toBe(true);
+  });
+
+  const allOff: Record<FaultId, boolean> = { 'calibration-drift': false, 'firmware-station-down': false, 'wrong-firmware-image': false };
+
+  it("switches the presenter's faults on again after a restart, retrying until the twin reports them on", () => {
+    const fresh = { instance: 'b', faults: allOff };
+    const first = planFaultRestore(null, { instance: 'a', faults: { ...allOff, 'calibration-drift': true } }, fresh, 1_000);
+    expect(first.apply).toEqual(['calibration-drift']);
+    // The request failed, so the next polls still show drift off: it is sent again after a second.
+    expect(planFaultRestore(first.pending, fresh, fresh, 1_500).apply).toEqual([]);
+    const retry = planFaultRestore(first.pending, fresh, fresh, 2_000);
+    expect(retry.apply).toEqual(['calibration-drift']);
+    const confirmed = { instance: 'b', faults: { ...allOff, 'calibration-drift': true } };
+    expect(planFaultRestore(retry.pending, fresh, confirmed, 2_250)).toEqual({ pending: null, apply: [] });
+  });
+
+  it('keeps restoring across another restart and stops for a fault the presenter switches', () => {
+    const first = planFaultRestore(null, { instance: 'a', faults: { ...allOff, 'calibration-drift': true } }, { instance: 'b', faults: allOff }, 0);
+    const again = planFaultRestore(first.pending, { instance: 'b', faults: allOff }, { instance: 'c', faults: allOff }, 100);
+    expect(again.apply).toEqual(['calibration-drift']);
+    expect(dropFault(again.pending, 'calibration-drift')).toBeNull();
   });
 });
 

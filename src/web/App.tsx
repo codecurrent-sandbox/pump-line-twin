@@ -7,6 +7,7 @@ import { FactoryScene } from './components/FactoryScene';
 import { Header } from './components/Header';
 import { KpiBar } from './components/KpiBar';
 import { SidePanel } from './components/SidePanel';
+import { dropFault, planFaultRestore, type FaultRestore } from './faultRestore';
 import { useLineState } from './useLineState';
 import { useNewRules } from './useNewRules';
 
@@ -27,6 +28,8 @@ export function App() {
   }, []);
   const loadedVersion = useRef<string | null>(null);
   const previous = useRef<{ instance: string; resetAt: number; faults: Record<FaultId, boolean> } | null>(null);
+  const restore = useRef<FaultRestore | null>(null);
+  const [restoring, setRestoring] = useState<FaultId[]>([]);
 
   const newRules = useNewRules(snapshot?.build, snapshot?.rules.map((r) => r.id));
 
@@ -34,17 +37,22 @@ export function App() {
     if (!snapshot) return;
     loadedVersion.current ??= snapshot.build.version;
     const before = previous.current;
-    const restarted = before !== null && before.instance !== snapshot.build.instance;
+    const current = { instance: snapshot.build.instance, faults: snapshot.faults };
     // A new twin or a reset line no longer has the open unit.
-    if (restarted || (before && before.resetAt !== snapshot.resetAt)) setSelected(null);
-    // A deployment or restart starts the twin with all faults off; keep the presenter's faults on.
-    if (restarted) {
-      for (const [fault, on] of Object.entries(before.faults) as [FaultId, boolean][]) {
-        if (on && !snapshot.faults[fault]) void setFault(fault, true).catch(() => undefined);
-      }
-    }
-    previous.current = { instance: snapshot.build.instance, resetAt: snapshot.resetAt, faults: snapshot.faults };
+    if (before && (before.instance !== current.instance || before.resetAt !== snapshot.resetAt)) setSelected(null);
+    const plan = planFaultRestore(restore.current, before, current, Date.now());
+    restore.current = plan.pending;
+    for (const fault of plan.apply) void setFault(fault, true).catch(() => undefined);
+    // Tell the presenter only when the first tries didn't bring a fault back.
+    const shown = plan.pending && plan.pending.attempts > 2 ? plan.pending.faults : [];
+    setRestoring((prev) => (prev.join() === shown.join() ? prev : shown));
+    previous.current = { ...current, resetAt: snapshot.resetAt };
   }, [snapshot]);
+
+  const onPresenterFault = (fault: FaultId) => {
+    restore.current = dropFault(restore.current, fault);
+    setRestoring((prev) => prev.filter((f) => f !== fault));
+  };
 
   if (!snapshot) {
     return (
@@ -73,7 +81,13 @@ export function App() {
           )}
         </aside>
       </main>
-      <ControlPanel faults={snapshot.faults} focus={focus} onToggleFocus={() => setFocus((f) => !f)} />
+      <ControlPanel
+        faults={snapshot.faults}
+        restoring={restoring}
+        onPresenterFault={onPresenterFault}
+        focus={focus}
+        onToggleFocus={() => setFocus((f) => !f)}
+      />
     </div>
   );
 }
