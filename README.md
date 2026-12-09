@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/brand/banner.png" alt="Pump Line Twin: units on a conveyor pass three gates, Build and test, Copilot review and Prod approval" width="100%"></p>
+
 # PX-200 line twin
 
 A digital twin of the final assembly and end-of-line test line for the PX-200 infusion pump. It mirrors every station and unit in real time, applies quality rules that carry their requirement IDs, and keeps a device history record per serial number.
@@ -6,14 +8,9 @@ A digital twin of the final assembly and end-of-line test line for the PX-200 in
 
 ## How the pieces fit
 
-```mermaid
-flowchart LR
-  boards["Azure Boards<br/>requirement REQ-XXX-NNN"] -->|"Create a pull request with Copilot"| pr["GitHub pull request<br/>Fixes AB#id"]
-  pr --> ci["CI: type check, tests,<br/>requirement traceability"]
-  ci -->|merge| deploy["Deploy: image, attestation,<br/>dev, approved prod"]
-  deploy --> aca["Azure Container Apps"]
-  pr -.->|links and closes| boards
-```
+![A requirement in Azure Boards starts GitHub Copilot; the pull request passes CI, CodeQL and Copilot review; the Deploy workflow tests the merged commit and ships one image to Azure Container Apps, first dev, then prod after approval.](docs/architecture.png)
+
+The diagram is drawn in Excalidraw: open [`docs/architecture.excalidraw`](docs/architecture.excalidraw) to change it, then export it to `docs/architecture.png`. The banner and the icon, also the Azure DevOps project image, are in [`docs/brand`](docs/brand).
 
 - **Line simulation** (`src/sim`): six stations, queues, blocking, faults, KPIs and device history records. The server owns the state; the dashboard polls `/api/state`.
 - **Quality rules** (`src/quality/rules.ts`): one rule per requirement, named by its ID. A failed rule quarantines the unit and writes the reason into the record.
