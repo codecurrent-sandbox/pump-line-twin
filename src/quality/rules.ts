@@ -32,6 +32,18 @@ export const firmwareReleasedRule: QualityRule = {
   },
 };
 
+export const flowAccuracyRule: QualityRule = {
+  id: 'REQ-EOL-014',
+  title: 'Flow accuracy must stay within the product specification',
+  stationId: 'calibration',
+  check: (record) => {
+    const deviation = Number(record.measurements.flowDeviationPct);
+    return Math.abs(deviation) > PRODUCT.flowAccuracyPct
+      ? `Flow deviation ${deviation > 0 ? '+' : ''}${deviation.toFixed(2)} % outside ±${PRODUCT.flowAccuracyPct} %`
+      : null;
+  },
+};
+
 export const eolSafetyTestRule: QualityRule = {
   id: 'REQ-EOL-011',
   title: 'End-of-line safety test must pass',
@@ -49,7 +61,11 @@ export const eolSafetyTestRule: QualityRule = {
 };
 
 /** The rules the line applies, in order. */
-export const qualityRules: readonly QualityRule[] = [firmwareReleasedRule, eolSafetyTestRule];
+export const qualityRules: readonly QualityRule[] = [
+  firmwareReleasedRule,
+  flowAccuracyRule,
+  eolSafetyTestRule,
+];
 
 /** Applies the rules of the record's station; the first violation wins. */
 export function evaluateRules(

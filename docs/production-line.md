@@ -6,6 +6,8 @@ An infusion pump is the hospital device that delivers fluid, for example medicin
 
 ![The PX-200 line: six stations from PCB test to packing, two quality gates with chutes into the quarantine cage, and the presenter faults](diagrams/production-line.png)
 
+The diagram shows the two-gate demo baseline; the current line also has a gate after flow calibration.
+
 ## A unit's journey
 
 A new unit enters the line about every 3.4 seconds and gets a serial number such as `PX200-2612-00042`. It then goes through six stations in a fixed order.
@@ -32,13 +34,16 @@ Each gate is one **quality rule** in [`src/quality/rules.ts`](../src/quality/rul
 | Gate | Station | Quarantines a unit when |
 |---|---|---|
 | **REQ-FW-005** | Firmware flash | the flashed firmware isn't the released version 4.2.1 |
+| **REQ-EOL-014** | Flow calibration | the measured flow deviation is outside ±5 %; exactly −5 % and +5 % pass |
 | **REQ-EOL-011** | End-of-line safety test | the occlusion alarm or the air-in-line detection fails, or the leakage current is above 100 µA |
 
 The dashboard draws each rule as a gate sign with a chute into the cage. A rule that the running build added since the previous build is highlighted, so a new gate stands out after a deployment.
 
-### The missing gate
+### The flow-accuracy gate
 
-Flow calibration measures the flow but has **no gate yet**. Requirement **REQ-EOL-014** (±5 % flow accuracy) is in Azure Boards but not implemented. Pumps with a flow outside ±5 % therefore still ship, unless another gate stops them. The dashboard counts them as **Out-of-spec shipped**, the number a quality manager never wants to see above zero. Implementing this requirement is the [main demo](demo/requirement-to-production.md).
+Flow calibration applies **REQ-EOL-014** using the limit in the product specification. Units outside ±5 % go straight to quarantine, before the safety test and packing. Exactly −5 % and +5 % pass. The device history record names the requirement, measured deviation and limit, for example `Flow deviation +6.20 % outside ±5 %`.
+
+With calibration drift on, **Quarantined** climbs while **Out-of-spec shipped** stays at 0. The [main demo](demo/requirement-to-production.md) walks through adding this gate to the baseline and resetting the demo afterwards.
 
 ## Device history record
 
@@ -56,7 +61,7 @@ The footer of the dashboard switches faults on and off, so a presenter can show 
 
 | Fault | What happens | What to point out |
 |---|---|---|
-| **Calibration drift** | The measured flow moves to about +5.5 % on average, so many pumps are out of specification | Without a calibration gate they still ship: **Out-of-spec shipped** climbs |
+| **Calibration drift** | The measured flow moves to about +5.5 % on average, so many pumps are out of specification | Gate REQ-EOL-014 catches them at calibration: **Quarantined** climbs and **Out-of-spec shipped** stays at 0 |
 | **Wrong firmware image** | About a third of the units get the unreleased firmware `4.3.0-rc2` | Gate REQ-FW-005 catches every one; **Quarantined** climbs and first-pass yield drops |
 | **Firmware station down** | The firmware station stops. The unit on it pauses and no new unit starts. | Units queue up in front of it. Each station accepts at most three incoming units, so the stations before it block in turn, and availability and OEE drop |
 
