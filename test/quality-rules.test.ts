@@ -86,3 +86,23 @@ describe('REQ-FW-005 Quarantine units that run an unreleased firmware version', 
     expect(qualityRules.map((r) => r.id)).toContain('REQ-FW-005');
   });
 });
+
+describe('REQ-EOL-014 Quarantine units outside ±5 % flow accuracy', () => {
+  it.each([-5, -4.99, 0, 4.99, 5])('lets a flow deviation of %s percent continue', (flowDeviationPct) => {
+    expect(evaluateRules(record('calibration', { flowDeviationPct }), unit)).toBeNull();
+  });
+
+  it.each([
+    [-5.01, 'Flow deviation -5.01 % outside ±5 %'],
+    [5.01, 'Flow deviation +5.01 % outside ±5 %'],
+  ])('quarantines a flow deviation of %s percent with the requirement ID, value and limit', (flowDeviationPct, reason) => {
+    expect(evaluateRules(record('calibration', { flowDeviationPct }), unit)).toEqual({
+      ruleId: 'REQ-EOL-014',
+      reason,
+    });
+  });
+
+  it('only checks results of the calibration station', () => {
+    expect(evaluateRules(record('assembly', { flowDeviationPct: 6.2 }), unit)).toBeNull();
+  });
+});

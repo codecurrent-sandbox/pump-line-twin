@@ -46,7 +46,7 @@ The requirement ID, for example `REQ-EOL-011`, is the thread that ties everythin
 
 A test that names an ID missing from `requirements.json` is listed below the table, so typos don't go unnoticed.
 
-Today the table shows **⚠️ No tests yet** for REQ-EOL-014, REQ-ALM-020 and REQ-DHR-002: they're proposed in Azure Boards and not implemented yet.
+REQ-EOL-014 has boundary tests on both sides of ±5 % and a default-rules simulation test that verifies quarantine reasons and zero out-of-spec shipments with calibration drift on. The table still shows **⚠️ No tests yet** for REQ-ALM-020 and REQ-DHR-002: they're proposed in Azure Boards and not implemented yet.
 
 ### Why it matters
 
