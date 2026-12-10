@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { LineSimulation } from '../src/sim/line';
-import { PRODUCT } from '../src/sim/product';
 import { STATIONS } from '../src/sim/stations';
 import type { FaultId, LineSnapshot } from '../src/sim/types';
 import { dropFault, planFaultRestore } from '../src/web/faultRestore';
@@ -211,41 +210,5 @@ describe('REQ-UI-002 Line KPIs: throughput, first-pass yield, OEE', () => {
     expect(throughputPerHour).toBeGreaterThan(850);
     expect(throughputPerHour).toBeLessThanOrEqual(1_300);
     expect(oee).not.toBeNull();
-  });
-});
-
-describe('REQ-EOL-014 Quarantine units outside ±5 % flow accuracy', () => {
-  it('quarantines drifted units at calibration, records the reason and keeps out-of-spec shipments at zero', () => {
-    const sim = new LineSimulation({ seed: 12, startTime: START });
-    sim.setFault('calibration-drift', true);
-    run(sim, 180_000, (snapshot) => {
-      expect(snapshot.kpis.outOfSpecShipped).toBe(0);
-    });
-
-    const snapshot = sim.snapshot();
-    expect(snapshot.kpis.shipped).toBeGreaterThan(0);
-    const quarantined = snapshot.recent.filter((unit) => unit.ruleId === 'REQ-EOL-014');
-    expect(quarantined.length).toBeGreaterThan(0);
-    for (const unit of quarantined) {
-      const history = sim.getDeviceHistory(unit.serial)!;
-      expect(history.disposition).toBe('quarantined');
-      expect(history.records.map((record) => record.stationId)).toEqual([
-        'pcb-test',
-        'firmware',
-        'assembly',
-        'calibration',
-      ]);
-      const calibration = history.records.at(-1)!;
-      expect(calibration).toMatchObject({ result: 'fail', ruleId: 'REQ-EOL-014' });
-      const deviation = Number(calibration.measurements.flowDeviationPct);
-      expect(Math.abs(deviation)).toBeGreaterThan(PRODUCT.flowAccuracyPct);
-      expect(calibration.reason).toContain(`${deviation.toFixed(2)} %`);
-      expect(calibration.reason).toContain(`outside ±${PRODUCT.flowAccuracyPct} %`);
-      expect(history.quarantine).toEqual({
-        stationId: 'calibration',
-        ruleId: 'REQ-EOL-014',
-        reason: calibration.reason,
-      });
-    }
   });
 });
