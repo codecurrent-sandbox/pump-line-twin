@@ -33,7 +33,7 @@ Every quality decision the twin makes carries the requirement ID that demands it
 - Single container on Azure Container Apps, one replica (in-memory state).
 - No web fonts or CDNs: it must work on any network.
 - English only.
-- Quality rules live in code, one rule per requirement ID; the flow accuracy rule (REQ-EOL-014) quarantines units outside the product specification, including while calibration drift is on.
+- Quality rules live in code, one rule per requirement ID; the flow accuracy rule (REQ-EOL-014) is deliberately missing until the demo adds it.
 
 ## Brand Commitments
 
